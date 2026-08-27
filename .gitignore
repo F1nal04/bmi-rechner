@@ -33,3 +33,6 @@ bin/
 
 ### Git worktrees ###
 .worktrees/
+
+### Rust ###
+/target/
