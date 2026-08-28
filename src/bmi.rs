@@ -4,8 +4,8 @@ pub const MIN_HEIGHT_CM: f64 = 100.0;
 pub const MAX_HEIGHT_CM: f64 = 300.0;
 
 pub fn calculate_bmi(weight_kg: f64, height_cm: f64) -> f64 {
-    let height_m = height_cm / 100.0;
-    weight_kg / (height_m * height_m)
+    let raw = weight_kg * 10_000.0 / (height_cm * height_cm);
+    (raw * 100.0).round() / 100.0
 }
 
 pub fn category(bmi: f64) -> &'static str {
@@ -69,8 +69,16 @@ mod tests {
     #[test]
     fn bmi_80kg_180cm() {
         let bmi = calculate_bmi(80.0, 180.0);
-        assert!((bmi - 24.691358024691358).abs() < 1e-9);
-        assert!((format!("{:.2}", bmi).parse::<f64>().unwrap() - 24.69).abs() < f64::EPSILON);
+        assert_eq!(format!("{:.2}", bmi), "24.69");
+    }
+
+    #[test]
+    fn rounded_value_is_used_for_category() {
+        // 80.99 kg at 180 cm is ~24.997 unrounded (Normalgewicht)
+        // and 25.00 after rounding to two decimals (Präadipositas).
+        let bmi = calculate_bmi(80.99, 180.0);
+        assert_eq!(format!("{:.2}", bmi), "25.00");
+        assert_eq!(category(bmi), "Präadipositas");
     }
 
     #[test]
