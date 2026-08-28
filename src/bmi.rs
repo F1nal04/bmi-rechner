@@ -62,6 +62,61 @@ pub fn parse_number(input: &str) -> Result<f64, String> {
     }
 }
 
+fn round2(value: f64) -> f64 {
+    (value * 100.0).round() / 100.0
+}
+
+pub fn weight_for_bmi(bmi: f64, height_cm: f64) -> f64 {
+    round2(bmi * height_cm * height_cm / 10_000.0)
+}
+
+fn category_bmi_bounds(bmi: f64) -> (f64, f64) {
+    if bmi < 16.0 {
+        (f64::NEG_INFINITY, 15.99)
+    } else if bmi <= 17.0 {
+        (16.0, 17.0)
+    } else if bmi < 18.5 {
+        (17.01, 18.49)
+    } else if bmi < 25.0 {
+        (18.5, 24.99)
+    } else if bmi < 30.0 {
+        (25.0, 29.99)
+    } else if bmi < 35.0 {
+        (30.0, 34.99)
+    } else if bmi < 40.0 {
+        (35.0, 39.99)
+    } else {
+        (40.0, f64::INFINITY)
+    }
+}
+
+/// Weight at the bottom, middle, and top BMI of the current category,
+/// clamped to the allowed weight range for this height.
+pub fn category_weights(bmi: f64, height_cm: f64) -> (f64, f64, f64) {
+    let (mut low_bmi, mut high_bmi) = category_bmi_bounds(bmi);
+    let min_bmi = calculate_bmi(MIN_WEIGHT_KG, height_cm);
+    let max_bmi = calculate_bmi(MAX_WEIGHT_KG, height_cm);
+
+    if !low_bmi.is_finite() {
+        low_bmi = min_bmi;
+    }
+    if !high_bmi.is_finite() {
+        high_bmi = max_bmi;
+    }
+    low_bmi = low_bmi.clamp(min_bmi, max_bmi);
+    high_bmi = high_bmi.clamp(min_bmi, max_bmi);
+    if low_bmi > high_bmi {
+        std::mem::swap(&mut low_bmi, &mut high_bmi);
+    }
+
+    let middle_bmi = (low_bmi + high_bmi) / 2.0;
+    (
+        weight_for_bmi(low_bmi, height_cm).clamp(MIN_WEIGHT_KG, MAX_WEIGHT_KG),
+        weight_for_bmi(middle_bmi, height_cm).clamp(MIN_WEIGHT_KG, MAX_WEIGHT_KG),
+        weight_for_bmi(high_bmi, height_cm).clamp(MIN_WEIGHT_KG, MAX_WEIGHT_KG),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,5 +194,34 @@ mod tests {
         assert!(parse_number("").is_err());
         assert!(parse_number("nan").is_err());
         assert!(parse_number("inf").is_err());
+    }
+
+    #[test]
+    fn weight_for_bmi_inverts_80kg_180cm() {
+        assert_eq!(format!("{:.2}", weight_for_bmi(24.69, 180.0)), "80.00");
+    }
+
+    #[test]
+    fn normalgewicht_weights_at_180cm() {
+        let (bottom, middle, top) = category_weights(24.69, 180.0);
+        assert_eq!(category(24.69), "Normalgewicht");
+        assert_eq!(format!("{:.2}", bottom), "59.94");
+        assert_eq!(format!("{:.2}", middle), "70.45");
+        assert_eq!(format!("{:.2}", top), "80.97");
+        assert_eq!(category(calculate_bmi(bottom, 180.0)), "Normalgewicht");
+        assert_eq!(category(calculate_bmi(top, 180.0)), "Normalgewicht");
+    }
+
+    #[test]
+    fn maessiges_untergewicht_weights_at_180cm() {
+        let (bottom, _middle, top) = category_weights(16.5, 180.0);
+        assert_eq!(format!("{:.2}", bottom), "51.84");
+        assert_eq!(format!("{:.2}", top), "55.08");
+    }
+
+    #[test]
+    fn adipositas_iii_top_is_max_weight() {
+        let (_bottom, _middle, top) = category_weights(42.0, 180.0);
+        assert_eq!(top, MAX_WEIGHT_KG);
     }
 }

@@ -66,13 +66,19 @@ pub fn print_header() {
     println!();
 }
 
-pub fn print_result(bmi: f64, category: &str) {
+pub fn print_result(bmi: f64, height_cm: f64, category: &str) {
     let color = category_color(bmi);
     let ticks = style(tick_line(SCALE_WIDTH)).color256(245);
     let pointer = style(pointer_line(bmi, SCALE_WIDTH)).color256(color).bold();
     let labels = style(label_line(SCALE_WIDTH)).color256(245);
     let value = style(format!("{bmi:.2}")).color256(color).bold();
     let name = style(category).color256(color);
+    let (bottom, middle, top) = crate::bmi::category_weights(bmi, height_cm);
+    let hint = style("Gewicht in dieser Kategorie").color256(245);
+    let range = style(format!(
+        "unten {bottom:.2} kg   mitte {middle:.2} kg   oben {top:.2} kg"
+    ))
+    .color256(245);
 
     println!();
     println!("  {labels}");
@@ -81,6 +87,9 @@ pub fn print_result(bmi: f64, category: &str) {
     println!();
     println!("  {value}");
     println!("  {name}");
+    println!();
+    println!("  {hint}");
+    println!("  {range}");
     println!();
 }
 

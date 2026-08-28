@@ -50,5 +50,5 @@ fn main() {
     let weight = prompt_number(&theme, "Gewicht (kg)", bmi::validate_weight);
     let height = prompt_number(&theme, "Größe (cm)", bmi::validate_height);
     let bmi_value = bmi::calculate_bmi(weight, height);
-    ui::print_result(bmi_value, bmi::category(bmi_value));
+    ui::print_result(bmi_value, height, bmi::category(bmi_value));
 }
