@@ -1,36 +1,54 @@
 mod bmi;
+mod ui;
 
+use console::{style, Style};
+use dialoguer::theme::ColorfulTheme;
 use dialoguer::Input;
 
-fn prompt_until<F>(prompt: &str, validate: F) -> f64
-where
-    F: Fn(f64) -> Result<(), String>,
-{
-    loop {
-        let raw: String = Input::new()
-            .with_prompt(prompt)
-            .interact_text()
-            .expect("Eingabe konnte nicht gelesen werden");
-        match bmi::parse_number(&raw).and_then(|value| validate(value).map(|()| value)) {
-            Ok(value) => return value,
-            Err(error) => println!("{error}"),
-        }
-    }
+fn measurement_theme() -> ColorfulTheme {
+    let mut theme = ColorfulTheme::default();
+    let brass = Style::new().for_stderr().color256(180);
+    let dim = Style::new().for_stderr().color256(245);
+    let ok = Style::new().for_stderr().color256(71);
+    let bad = Style::new().for_stderr().color256(160);
+
+    theme.prompt_prefix = brass.apply_to("│".to_string());
+    theme.prompt_suffix = dim.apply_to("›".to_string());
+    theme.success_prefix = ok.apply_to("│".to_string());
+    theme.success_suffix = dim.apply_to("·".to_string());
+    theme.error_prefix = bad.apply_to("│".to_string());
+    theme.values_style = Style::new().for_stderr().color256(71);
+    theme.prompt_style = Style::new().for_stderr().bold();
+    theme.error_style = Style::new().for_stderr().color256(160);
+    theme
+}
+
+fn prompt_number(
+    theme: &ColorfulTheme,
+    prompt: &str,
+    validate: fn(f64) -> Result<(), String>,
+) -> f64 {
+    let raw: String = Input::with_theme(theme)
+        .with_prompt(prompt)
+        .validate_with(move |input: &String| -> Result<(), String> {
+            bmi::parse_number(input).and_then(validate)
+        })
+        .interact_text()
+        .expect("Eingabe konnte nicht gelesen werden");
+    bmi::parse_number(&raw).expect("bereits validiert")
 }
 
 fn main() {
-    println!("BMI Berechner");
-    println!("Dieses Programm berechnet den BMI (Body Mass Index)");
-    println!("Geben sie ihr Gewicht in Kilogramm an. Minimum 40 kg & Maximum 500 kg");
-    println!("Geben sie ihre Höhe in Centimeter an. Minimum 100 cm & Maximum 300 cm");
-    println!("-------------------");
-
-    let weight = prompt_until("Gewicht in Kilogrammen eingeben", bmi::validate_weight);
-    let height = prompt_until("Höhe in Centimeter eingeben", bmi::validate_height);
-    let bmi_value = bmi::calculate_bmi(weight, height);
-    println!("Der BMI ist: {:.2}", bmi_value);
+    let theme = measurement_theme();
+    ui::print_header();
     println!(
-        "Der BMI liegt in folgender Kategorie: {}",
-        bmi::category(bmi_value)
+        "  {}",
+        style("Gewicht  40–500 kg · Größe  100–300 cm").color256(245)
     );
+    println!();
+
+    let weight = prompt_number(&theme, "Gewicht (kg)", bmi::validate_weight);
+    let height = prompt_number(&theme, "Größe (cm)", bmi::validate_height);
+    let bmi_value = bmi::calculate_bmi(weight, height);
+    ui::print_result(bmi_value, bmi::category(bmi_value));
 }
