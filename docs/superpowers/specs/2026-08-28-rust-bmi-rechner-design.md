@@ -4,27 +4,27 @@ Date: 2026-08-28
 
 ## Problem
 
-The repository is a small German Java CLI that computes BMI and prints a WHO-style category. Rebuild it in Rust as three complete replacements on separate branches so the author can compare approaches and keep one.
+Replace the German Java BMI CLI with a Rust program.
 
 ## Decision summary
 
-- Replace Java; do not keep `src/Main.java` on the Rust branches.
-- Keep German copy and the same category labels.
-- Height is entered in centimeters (100–300), converted to meters internally.
-- Three branches, each a full Cargo binary with the same domain module and a different I/O layer.
+- Chosen implementation: **dialoguer** interactive CLI (merged to `main`).
+- Java removed (`src/Main.java` is gone).
+- German copy and the same category labels.
+- Height in centimeters (100–300).
+- BMI computed as `kg * 10000 / cm²`, then rounded to two decimals before printing and categorizing.
+- A full-screen terminal UI (e.g. ratatui) is a later follow-up, not part of this rebuild.
 
 ## Domain rules
-
-These rules are identical on every branch.
 
 ### Formula
 
 ```
-height_m = height_cm / 100.0
-bmi = weight_kg / (height_m * height_m)
+bmi_raw = weight_kg * 10000 / (height_cm * height_cm)
+bmi = round(bmi_raw to 2 decimal places)
 ```
 
-Print BMI with two decimal places.
+Print that rounded BMI. Categorize the rounded value so the number and the category cannot disagree.
 
 ### Ranges (inclusive)
 
@@ -50,7 +50,7 @@ Copied from the Java `getCategory` method:
 | `bmi < 40.0` | Adipositas Grad II |
 | otherwise | Adipositas Grad III |
 
-`16.0` and `17.0` are “Mäßiges Untergewicht”. `17.0` is inclusive on that branch; anything above `17.0` and below `18.5` is “Leichtes Untergewicht”.
+`16.0` and `17.0` are “Mäßiges Untergewicht”.
 
 ### Domain API
 
@@ -78,13 +78,11 @@ pub fn parse_number(input: &str) -> Result<f64, String>;
 
 Non-finite numbers (NaN, ±∞) are invalid and use the same range messages.
 
-### Number parsing
+## CLI
 
-Interactive and std input: trim whitespace, replace `,` with `.` so both `80.5` and `80,5` work, then parse as `f64`. Empty input is non-numeric. Clap flag values use clap’s `f64` parser (`.` only).
+`dialoguer::Input` for weight and height. On parse or validation failure, print the matching error and **re-ask that field** until it is valid.
 
-## Shared CLI copy
-
-Header (all interactive flows):
+Header:
 
 ```
 BMI Berechner
@@ -94,10 +92,10 @@ Geben sie ihre Höhe in Centimeter an. Minimum 100 cm & Maximum 300 cm
 -------------------
 ```
 
-Prompts:
+Prompts (dialoguer appends `: `):
 
-- `Gewicht in Kilogrammen eingeben: `
-- `Höhe in Centimeter eingeben: `
+- `Gewicht in Kilogrammen eingeben`
+- `Höhe in Centimeter eingeben`
 
 Success:
 
@@ -106,80 +104,35 @@ Der BMI ist: {bmi:.2}
 Der BMI liegt in folgender Kategorie: {category}
 ```
 
-Non-numeric input (std and clap interactive):
-
-```
-Fehler: Bitte geben sie nur Zahlen ein.
-```
-
 Keep the original informal “sie” (not “Sie”).
 
-## Branch A — `rust/std-only`
-
-Std-only Cargo binary. No dependencies beyond the Rust standard library.
-
-Flow matches the Java program:
-
-1. Print header.
-2. Read weight, parse, validate. On failure, print the error and exit with status 1.
-3. Read height, parse, validate. On failure, print the error and exit with status 1.
-4. Print BMI and category. Exit 0.
-
-No retry. `src/main.rs` owns stdin/stdout; `src/bmi.rs` owns logic.
-
-## Branch B — `rust/clap`
-
-Same domain module. Extra crate: `clap` with derive.
-
-Flags (German, required as a pair or omitted as a pair):
-
-- `--gewicht <kg>`
-- `--groesse <cm>`
-
-Behavior:
-
-- Both flags present: no prompts. Validate, print result or error, exit.
-- Neither flag present: same interactive flow as std-only (exit on invalid input).
-- Only one flag present: print `Fehler: --gewicht und --groesse müssen zusammen angegeben werden.` and exit 1.
-
-Invalid numeric flags use the same validation messages as the domain API. Non-numeric flag values are clap’s parse error (acceptable; do not reimplement clap’s parser).
-
-## Branch C — `rust/dialoguer`
-
-Same domain module. Extra crate: `dialoguer`.
-
-Always interactive. `dialoguer::Input` for weight and height. On parse failure or failed validation, print the matching error and **re-ask that field** until it is valid, then print BMI and category.
-
-This is the only variant that retries.
-
-## Project layout (each branch)
+## Project layout
 
 ```
 Cargo.toml
-src/main.rs      # I/O for that variant
-src/bmi.rs       # shared domain (same code on every branch)
+src/main.rs      # dialoguer I/O
+src/bmi.rs       # domain
 README.md
-.gitignore       # Rust target/ plus existing IDE ignores
+.gitignore
 ```
 
-Remove `src/Main.java`. Package name: `bmi-rechner`. Edition 2021. Binary name: `bmi-rechner`. Commit `Cargo.lock` (this is an application, not a library).
+Package and binary name: `bmi-rechner`. Edition 2021. Commit `Cargo.lock`.
 
 ## Tests
 
-On every branch, `cargo test` must cover:
+`cargo test` must cover:
 
-- BMI example: 80 kg, 180 cm → `24.6913…` (assert approximately 24.69).
+- BMI example: 80 kg, 180 cm → printed `24.69`.
+- Rounded category: 80.99 kg, 180 cm → `25.00` / Präadipositas.
 - Category boundaries at 15.99, 16.0, 17.0, 17.01, 18.49, 18.5, 24.99, 25.0, 29.99, 30.0, 34.99, 35.0, 39.99, 40.0.
 - Weight 39.99 invalid, 40.0 valid, 500.0 valid, 500.01 invalid.
 - Height 99.99 invalid, 100.0 valid, 300.0 valid, 300.01 invalid.
 
-No requirement for automated stdin integration tests.
-
 ## Out of scope
 
-- Keeping Java sources on the Rust branches
-- Web, TUI, or GUI
+- std-only and clap CLI variants (discarded after comparison)
+- Web or GUI
+- Full-screen TUI (planned later)
 - English locale
 - Persistence or history
-- Changing category labels or BMI formula
 - Publishing to crates.io

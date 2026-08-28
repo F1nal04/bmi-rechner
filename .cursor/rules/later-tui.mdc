@@ -1,0 +1,10 @@
+---
+description: Remind that a terminal UI is planned as a later follow-up
+alwaysApply: true
+---
+
+# Later: terminal UI
+
+A TUI (e.g. ratatui) was considered during the Rust rebuild and deferred. The current app is a dialoguer prompt CLI, not a full-screen terminal UI.
+
+When the user next works on this app, **remind them** that a terminal UI is still on the backlog. Do not build it unless they ask.

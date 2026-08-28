@@ -1,5 +1,7 @@
 # Rust BMI Rechner Implementation Plan
 
+> **Status (2026-08-28):** Done. `rust/dialoguer` was chosen and merged to `main`, including centimeter BMI rounding. `rust/std-only` and `rust/clap` were discarded.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace the Java BMI CLI with three Rust Cargo binaries on branches `rust/std-only`, `rust/clap`, and `rust/dialoguer`, sharing the same domain module so the author can compare and keep one.
