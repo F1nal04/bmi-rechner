@@ -12,6 +12,7 @@ Dieses Programm berechnet den Body-Mass-Index (BMI) basierend auf der Eingabe vo
 - Validierung der Eingabewerte (Gewicht: 40–500 kg, Größe: 100–300 cm)
 - Kategorisierung des BMI-Werts nach denselben Grenzen wie die ursprüngliche Java-Version
 - Fehlerbehandlung für ungültige Eingaben
+- Nach einer Berechnung: neue Berechnung starten oder Programm beenden
 
 ## Verwendung
 
@@ -20,6 +21,8 @@ cargo run
 ```
 
 Ungültige Eingaben werden abgelehnt und das aktuelle Feld wird erneut abgefragt.
+
+Nach jeder Berechnung kann eine neue Berechnung gestartet oder das Programm beendet werden.
 
 ## Anforderungen
 

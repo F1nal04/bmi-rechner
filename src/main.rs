@@ -3,7 +3,7 @@ mod ui;
 
 use console::{style, Style};
 use dialoguer::theme::ColorfulTheme;
-use dialoguer::Input;
+use dialoguer::{Input, Select};
 
 fn measurement_theme() -> ColorfulTheme {
     let mut theme = ColorfulTheme::default();
@@ -47,8 +47,22 @@ fn main() {
     );
     println!();
 
-    let weight = prompt_number(&theme, "Gewicht (kg)", bmi::validate_weight);
-    let height = prompt_number(&theme, "Größe (cm)", bmi::validate_height);
-    let bmi_value = bmi::calculate_bmi(weight, height);
-    ui::print_result(bmi_value, height, bmi::category(bmi_value));
+    loop {
+        let weight = prompt_number(&theme, "Gewicht (kg)", bmi::validate_weight);
+        let height = prompt_number(&theme, "Größe (cm)", bmi::validate_height);
+        let bmi_value = bmi::calculate_bmi(weight, height);
+        ui::print_result(bmi_value, height, bmi::category(bmi_value));
+
+        let selection = Select::with_theme(&theme)
+            .with_prompt(ui::AFTER_CALCULATION_PROMPT)
+            .items(ui::AFTER_CALCULATION_OPTIONS)
+            .default(0)
+            .interact()
+            .expect("Auswahl konnte nicht gelesen werden");
+
+        if !ui::wants_new_calculation(selection) {
+            break;
+        }
+        println!();
+    }
 }

@@ -59,6 +59,13 @@ pub fn category_color(bmi: f64) -> u8 {
     }
 }
 
+pub const AFTER_CALCULATION_PROMPT: &str = "Was möchten Sie tun?";
+pub const AFTER_CALCULATION_OPTIONS: &[&str] = &["Neue Berechnung", "Beenden"];
+
+pub fn wants_new_calculation(selection: usize) -> bool {
+    selection == 0
+}
+
 pub fn print_header() {
     println!();
     println!("  {}", style("Körpermaß").color256(245));
@@ -123,5 +130,13 @@ mod tests {
         assert_eq!(line.chars().nth(scale_index(16.0, 31)), Some('┼'));
         assert_eq!(line.chars().nth(scale_index(25.0, 31)), Some('┼'));
         assert_eq!(line.chars().nth(scale_index(40.0, 31)), Some('┼'));
+    }
+
+    #[test]
+    fn continue_choice_matches_option_order() {
+        assert_eq!(AFTER_CALCULATION_OPTIONS[0], "Neue Berechnung");
+        assert_eq!(AFTER_CALCULATION_OPTIONS[1], "Beenden");
+        assert!(wants_new_calculation(0));
+        assert!(!wants_new_calculation(1));
     }
 }
